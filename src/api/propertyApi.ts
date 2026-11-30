@@ -875,6 +875,7 @@ toggleSavedProperty: builder.mutation({
         minSqm,
         amenities,
         ids,
+        locationIds,
         sort,
       }) {
         try {
@@ -934,6 +935,8 @@ toggleSavedProperty: builder.mutation({
           if (minSqm) query = query.gte("sqm", minSqm);
           // A location card: show exactly the listings that card counted.
           if (ids && ids.length > 0) query = query.in("id", ids);
+          // Location pages: listings in this location and all its neighbourhoods.
+          if (locationIds && locationIds.length > 0) query = query.in("location_id", locationIds);
           if (amenities && amenities.length > 0) {
             query = query.overlaps("amenities", amenities);
           }

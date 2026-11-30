@@ -3,6 +3,7 @@ import Layout from "./components/Layout/Layout";
 import AuthListener from "./components/AuthListener";
 import ScrollToTop from "./components/ScrollToTop";
 import ListingPage from "./pages/ListingPage";
+import LocationPage from "./pages/LocationPage";
 import PropertyDetailsPage from "./pages/PropertyDetailsPage";
 import PublicPropertyPage from "./pages/PublicPropertyPage";
 import LoginPage from "./pages/LoginPage";
@@ -31,6 +32,7 @@ function App() {
       <Layout>
         <Routes>
           <Route path="/" element={<ListingPage />} />
+          <Route path="/locations/:slug" element={<LocationPage />} />
           <Route path="/property/:slug" element={<PropertyDetailsPage />} />
           <Route path="/share/:slug" element={<PublicPropertyPage />} />
           <Route path="/login" element={<LoginPage />} />
