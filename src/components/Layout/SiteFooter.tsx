@@ -93,21 +93,6 @@ export default function SiteFooter() {
           </div>
         )}
 
-        {topLocations.length > 0 && (
-          <div className="space-y-3">
-            <h4 className="text-white font-bold tracking-wider uppercase text-xs">Popular Locations</h4>
-            <ul className="space-y-2">
-              {topLocations.slice(0, 6).map((loc) => (
-                <li key={loc.slug}>
-                  <Link to={`/locations/${loc.slug}`} className={linkClass}>
-                    Properties in {loc.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
         <div className="space-y-3">
           <h4 className="text-white font-bold tracking-wider uppercase text-xs">Legal</h4>
           <ul className="space-y-2">
