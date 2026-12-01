@@ -11,6 +11,7 @@ import SharePropertySheet from "../components/share-sheet/SharePropertySheet";
 import { extractIdFromSlug, buildShareSlug } from "../utils/slug";
 import { toWhatsAppNumber, whatsappLink } from "../utils/contact";
 import { positiveNumber } from "../utils/propertyFacts";
+import PropertyLocationLinks from "../components/PropertyLocationLinks";
 const AMENITY_ICONS: Record<string, ReactNode> = {
   "Swimming Pool": <path d="M2 12h20M2 17h20M7 7a3 3 0 0 1 3-3c1.5 0 2 1 3 1s1.5-1 3-1a3 3 0 0 1 3 3" />,
   "Fitted Kitchen": <><path d="M4 3h16v18H4z" /><path d="M4 10h16M9 3v7" /></>,
@@ -319,6 +320,7 @@ export default function PropertyDetailsPage() {
         </div>
       </div>
 
+      <PropertyLocationLinks locationId={property.location_id} />
       <SimilarProperties propertyType={property.property_type} currentId={property.id} />
       {shareOpen && <SharePropertySheet property={property} onClose={() => setShareOpen(false)} />}
     </div>

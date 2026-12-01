@@ -140,7 +140,54 @@ export const locationApi = api.injectEndpoints({
       },
       providesTags: ["Properties"],
     }),
+
+    // A property's location and its parent, for "More properties in Ikota / Lekki" links.
+    getLocationById: builder.query<{ location: LocationLink; parent: LocationLink | null } | null, string>({
+      async queryFn(id) {
+        try {
+          const { data: location } = await supabase
+            .from("locations")
+            .select(LINK_FIELDS)
+            .eq("id", id)
+            .eq("is_active", true)
+            .maybeSingle();
+          if (!location) return { data: null };
+          let parent: LocationLink | null = null;
+          if ((location as LocationLink).parent_id) {
+            const { data } = await supabase
+              .from("locations")
+              .select(LINK_FIELDS)
+              .eq("id", (location as LocationLink).parent_id)
+              .eq("is_active", true)
+              .maybeSingle();
+            parent = (data as LocationLink) ?? null;
+          }
+          return { data: { location: location as LocationLink, parent } };
+        } catch (err: any) {
+          return { error: { success: false, message: err?.message ?? "Unable to load location." } };
+        }
+      },
+    }),
+
+    // Location pages that qualify for Google (Azubuike's rules), busiest first. Used in the footer.
+    getSeoLocations: builder.query<{ name: string; slug: string; total: number }[], void>({
+      async queryFn() {
+        try {
+          const { data, error } = await supabase.rpc("get_seo_location_pages");
+          if (error) return { data: [] };
+          const rows = (data ?? []) as any[];
+          return {
+            data: rows
+              .filter((r) => r.location_slug)
+              .map((r) => ({ name: r.location_name, slug: r.location_slug, total: Number(r.total_listings) || 0 }))
+              .sort((a, b) => b.total - a.total),
+          };
+        } catch {
+          return { data: [] };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetLocationPageQuery } = locationApi;
+export const { useGetLocationPageQuery, useGetLocationByIdQuery, useGetSeoLocationsQuery } = locationApi;

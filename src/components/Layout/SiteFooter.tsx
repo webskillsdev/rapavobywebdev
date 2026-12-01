@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useGetSeoLocationsQuery } from "../../api/locationApi";
 
 // Public-site footer: Quick Links, Legal, Contact and social links.
 // The About / How It Works / Contact / Privacy pages are plain HTML files in
@@ -33,9 +34,11 @@ function SocialLink({ href, label, children }: { href: string; label: string; ch
 }
 
 export default function SiteFooter() {
+  const { data: topLocations = [] } = useGetSeoLocationsQuery();
+
   return (
     <div className="bg-gray-950 text-gray-400 text-sm">
-      <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10">
+      <div className={`max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 sm:grid-cols-2 ${topLocations.length > 0 ? "md:grid-cols-5" : "md:grid-cols-4"} gap-10`}>
         <div className="space-y-4">
           <Link to="/" className="inline-flex flex-col leading-none">
             <span className="text-xl font-bold text-white">RAPAVO</span>
@@ -74,6 +77,36 @@ export default function SiteFooter() {
             <li><a href="/contact/" className={linkClass}>Contact</a></li>
           </ul>
         </div>
+
+        {topLocations.length > 0 && (
+          <div className="space-y-3">
+            <h4 className="text-white font-bold tracking-wider uppercase text-xs">Popular Locations</h4>
+            <ul className="space-y-2">
+              {topLocations.slice(0, 6).map((loc) => (
+                <li key={loc.slug}>
+                  <Link to={`/locations/${loc.slug}`} className={linkClass}>
+                    Properties in {loc.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {topLocations.length > 0 && (
+          <div className="space-y-3">
+            <h4 className="text-white font-bold tracking-wider uppercase text-xs">Popular Locations</h4>
+            <ul className="space-y-2">
+              {topLocations.slice(0, 6).map((loc) => (
+                <li key={loc.slug}>
+                  <Link to={`/locations/${loc.slug}`} className={linkClass}>
+                    Properties in {loc.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="space-y-3">
           <h4 className="text-white font-bold tracking-wider uppercase text-xs">Legal</h4>
