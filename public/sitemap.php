@@ -1,8 +1,11 @@
 <?php
 // RAPAVO sitemap, built fresh from the database every time it is asked for.
-// .htaccess sends /sitemap.xml here. It lists the fixed public pages plus every
-// published (active) property, using the same address as the property page's
-// canonical tag. If the database can't be reached, the fixed pages are still listed.
+// .htaccess sends /sitemap.xml here. It lists:
+//   1. the fixed public pages
+//   2. every location page that qualifies (Azubuike's get_seo_location_pages:
+//      switched on for SEO, has its SEO title/description, and 3+ listings)
+//   3. every published (active) property, using the same address as its canonical tag
+// If the database can't be reached, the fixed pages are still listed.
 //
 // Uses the same settings file as share.php: rapavo-config.php, one folder ABOVE
 // public_html (never in GitHub, never downloadable).
@@ -32,6 +35,15 @@ foreach ($static as $page) {
     echo "  </url>\n";
 }
 
+foreach (rapavo_seo_locations() as $loc) {
+    if (empty($loc['location_slug'])) continue;
+    echo "  <url>\n";
+    echo '    <loc>' . htmlspecialchars(RAPAVO_SITE . '/locations/' . $loc['location_slug'], ENT_XML1, 'UTF-8') . "</loc>\n";
+    echo "    <changefreq>daily</changefreq>\n";
+    echo "    <priority>0.9</priority>\n";
+    echo "  </url>\n";
+}
+
 foreach (rapavo_active_properties() as $p) {
     if (empty($p['id'])) continue;
     $loc = RAPAVO_SITE . '/property/' . rapavo_slug($p['title'] ?? '', $p['id']);
@@ -57,15 +69,34 @@ function rapavo_slug($title, $id)
     return ($text !== '' ? $text . '-' : '') . strtolower((string) $id);
 }
 
+function rapavo_config()
+{
+    static $config = false;
+    if ($config !== false) return $config;
+    $config = null;
+    $configFile = dirname(__DIR__) . '/rapavo-config.php';
+    if (!is_file($configFile)) return null;
+    $c = include $configFile;
+    if (is_array($c) && !empty($c['supabase_url']) && !empty($c['supabase_publishable_key'])) $config = $c;
+    return $config;
+}
+
+// Location pages that qualify for Google (rules live in the database function).
+function rapavo_seo_locations()
+{
+    $config = rapavo_config();
+    if (!$config) return [];
+    $key = $config['supabase_publishable_key'];
+    $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json', 'Content-Type: application/json'];
+    $rows = rapavo_get_json(rtrim($config['supabase_url'], '/') . '/rest/v1/rpc/get_seo_location_pages', $headers, '{}');
+    return is_array($rows) ? $rows : [];
+}
+
 // Every active property, newest first, read 1,000 at a time.
 function rapavo_active_properties()
 {
-    $configFile = dirname(__DIR__) . '/rapavo-config.php';
-    if (!is_file($configFile)) return [];
-    $config = include $configFile;
-    if (!is_array($config) || empty($config['supabase_url']) || empty($config['supabase_publishable_key'])) {
-        return [];
-    }
+    $config = rapavo_config();
+    if (!$config) return [];
 
     $key = $config['supabase_publishable_key'];
     $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json'];
@@ -83,25 +114,32 @@ function rapavo_active_properties()
     return $all;
 }
 
-function rapavo_get_json($url, array $headers)
+// GET by default; pass $postBody to POST (used for database functions).
+function rapavo_get_json($url, array $headers, $postBody = null)
 {
     $body = null;
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
-        curl_setopt_array($ch, [
+        $opts = [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_CONNECTTIMEOUT => 4,
-        ]);
+        ];
+        if ($postBody !== null) {
+            $opts[CURLOPT_POST] = true;
+            $opts[CURLOPT_POSTFIELDS] = $postBody;
+        }
+        curl_setopt_array($ch, $opts);
         $body = curl_exec($ch);
         $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
         if ($status !== 200) return null;
     } else {
         $context = stream_context_create(['http' => [
-            'method' => 'GET',
+            'method' => $postBody !== null ? 'POST' : 'GET',
             'header' => implode("\r\n", $headers),
+            'content' => $postBody ?? '',
             'timeout' => 10,
         ]]);
         $body = @file_get_contents($url, false, $context);
