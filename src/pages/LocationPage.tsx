@@ -32,6 +32,7 @@ function titleCase(text: string): string {
 
 function plural(label: string): string {
   if (/land$/i.test(label) || /s$/i.test(label)) return label;
+  if (/(x|ch|sh)$/i.test(label)) return `${label}es`;
   return `${label}s`;
 }
 

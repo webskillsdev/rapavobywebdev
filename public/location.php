@@ -288,7 +288,8 @@ function loc_title($text)
 
 function loc_plural($label)
 {
-    return (preg_match('/land$/i', $label) || preg_match('/s$/i', $label)) ? $label : $label . 's';
+    if (preg_match('/land$/i', $label) || preg_match('/s$/i', $label)) return $label;
+    return preg_match('/(x|ch|sh)$/i', $label) ? $label . 'es' : $label . 's';
 }
 
 function loc_naira($n)
