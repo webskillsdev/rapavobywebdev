@@ -251,15 +251,19 @@ export default function EditListingPage() {
       price,
       property_type: finalPropertyType,
       listing_type: listingType,
-      location,
+      // If no street address is given, build one from the other fields, so cards
+      // still show where the property is (e.g. "Royal Garden Estate, Ajah, Lagos").
+      location: location.trim() || [estate, area, lga, state].map((s) => s.trim()).filter(Boolean).join(", "),
       agent_name: agentName,
       agent_phone: agentPhone,
       negotiable,
-      state,
-      lga,
+      // Same location fields as Post Property (the backend uses them to match a location page).
+      country: "Nigeria",
+      state: state.trim(),
+      area: area.trim(),
       cover_url: coverUrl,
-      ...(area ? { area } : {}),
-      ...(estate ? { estate } : {}),
+      ...(lga.trim() ? { lga: lga.trim() } : {}),
+      ...(estate.trim() ? { estate: estate.trim() } : {}),
       ...(furnishedStatus ? { furnished_status: furnishedStatus } : {}),
       ...(yearBuilt ? { year_built: yearBuilt } : {}),
       ...(documentStatus ? { document_status: [documentStatus] } : {}),
@@ -314,8 +318,8 @@ export default function EditListingPage() {
       }
     }
        if (step === 2) {
-      if (!state.trim() || !lga.trim() || !location.trim()) {
-        setStepError("State, City/LGA and Street Address are required.");
+      if (!state.trim() || !area.trim()) {
+        setStepError("State and Area / Neighbourhood are required.");
         return;
       }
     }
@@ -515,19 +519,19 @@ export default function EditListingPage() {
                 <Field label="State">
                   <TextInput value={state} onChange={(e) => setStateField(e.target.value)} />
                 </Field>
-                <Field label="City / LGA">
-                  <TextInput value={lga} onChange={(e) => setLga(e.target.value)} />
+                <Field label="Area / Neighbourhood" hint="The area buyers search for, e.g. Lekki, Ajah, Chevron, Ikoyi">
+                  <TextInput value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Ajah" />
                 </Field>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Area / Neighborhood (optional)">
-                  <TextInput value={area} onChange={(e) => setArea(e.target.value)} />
+                <Field label="City / LGA (optional)">
+                  <TextInput value={lga} onChange={(e) => setLga(e.target.value)} placeholder="e.g. Eti-Osa" />
                 </Field>
                 <Field label="Estate (optional)">
                   <TextInput value={estate} onChange={(e) => setEstate(e.target.value)} />
                 </Field>
               </div>
-              <Field label="Street address">
+              <Field label="Street address (optional)">
                 <TextInput value={location} onChange={(e) => setLocation(e.target.value)} />
               </Field>
             </div>
@@ -774,7 +778,9 @@ export default function EditListingPage() {
               </div>
             )}
             <p className="text-sm font-semibold text-gray-900 truncate">{title || "Untitled listing"}</p>
-            <p className="text-xs text-gray-500">{[location, lga, state].filter(Boolean).join(", ")}</p>
+            <p className="text-xs text-gray-500">
+              {(location.trim() ? [location, area, state] : [estate, area, lga, state]).filter((s) => s && s.trim()).join(", ")}
+            </p>
             <p className="text-green-600 font-bold text-sm mt-1">
               ₦{Number(price || 0).toLocaleString()}
             </p>

@@ -164,14 +164,18 @@ export default function PostPropertyPage() {
       price,
       property_type: finalPropertyType,
       listing_type: listingType,
-      location,
+      // If no street address is given, build one from the other fields, so cards
+      // still show where the property is (e.g. "Royal Garden Estate, Ajah, Lagos").
+      location: location.trim() || [estate, area, lga, state].map((s) => s.trim()).filter(Boolean).join(", "),
       agent_name: agentName,
       agent_phone: agentPhone,
       negotiable,
-      state,
-      lga,
-      ...(area ? { area } : {}),
-      ...(estate ? { estate } : {}),
+      // These fields are what the backend uses to match the listing to a location page.
+      country: "Nigeria",
+      state: state.trim(),
+      area: area.trim(),
+      ...(lga.trim() ? { lga: lga.trim() } : {}),
+      ...(estate.trim() ? { estate: estate.trim() } : {}),
       ...(furnishedStatus ? { furnished_status: furnishedStatus } : {}),
       ...(yearBuilt ? { year_built: yearBuilt } : {}),
       ...(documentStatus ? { document_status: [documentStatus] } : {}),
@@ -240,8 +244,8 @@ export default function PostPropertyPage() {
       }
     }
       if (step === 3) {
-      if (!state.trim() || !lga.trim() || !location.trim()) {
-        setStepError("State, City/LGA and Street Address are required.");
+      if (!state.trim() || !area.trim()) {
+        setStepError("State and Area / Neighbourhood are required.");
         return;
       }
     }
@@ -408,19 +412,19 @@ export default function PostPropertyPage() {
             <Field label="State">
               <TextInput value={state} onChange={(e) => setState(e.target.value)} placeholder="e.g. Lagos" />
             </Field>
-            <Field label="City / LGA">
-              <TextInput value={lga} onChange={(e) => setLga(e.target.value)} placeholder="e.g. Lekki" />
+            <Field label="Area / Neighbourhood" hint="The area buyers search for, e.g. Lekki, Ajah, Chevron, Ikoyi">
+              <TextInput value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Ajah" />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Area / Neighborhood (optional)">
-              <TextInput value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Chevron" />
+            <Field label="City / LGA (optional)">
+              <TextInput value={lga} onChange={(e) => setLga(e.target.value)} placeholder="e.g. Eti-Osa" />
             </Field>
             <Field label="Estate (optional)">
               <TextInput value={estate} onChange={(e) => setEstate(e.target.value)} />
             </Field>
           </div>
-          <Field label="Street address" hint="A map pin and exact/approximate visibility aren't available yet — this text field is what buyers will see.">
+          <Field label="Street address (optional)" hint="A map pin and exact/approximate visibility aren't available yet — this text field is what buyers will see.">
             <TextInput value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Orchid Road, Chevron, Lekki, Lagos" />
           </Field>
         </div>
@@ -485,7 +489,9 @@ export default function PostPropertyPage() {
 
           <div>
             <h2 className="text-lg font-bold text-gray-900">{title}</h2>
-            <p className="text-gray-500">{location}, {lga}, {state}</p>
+            <p className="text-gray-500">
+              {(location.trim() ? [location, area, state] : [estate, area, lga, state]).filter((s) => s && s.trim()).join(", ")}
+            </p>
             <p className="text-xl font-bold text-green-600 mt-1">
               ₦{Number(price || 0).toLocaleString()}{" "}
               {negotiable && <span className="text-sm text-gray-400 font-normal">(Negotiable)</span>}
