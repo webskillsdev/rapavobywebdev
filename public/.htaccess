@@ -13,7 +13,8 @@
 
   # Location pages -> location.php, which puts the location's heading, listings
   # and links into the page so Google can read them (the React page loads on top)
-  RewriteRule ^locations/[^/]+/?$ /location.php [L]
+  # (also combination pages: /locations/lekki-lagos/duplexes-for-sale)
+  RewriteRule ^locations/[^/]+(/[^/]+)?/?$ /location.php [L]
 
   # Property links -> share.php, which adds the property photo, title and
   # price so WhatsApp/Facebook previews show the property, not the logo

@@ -1,5 +1,7 @@
 <?php
 // RAPAVO location pages for Google: /locations/<slug>
+// and combination pages: /locations/<slug>/<combo>, e.g. /locations/lekki-lagos/duplexes-for-sale
+// (the address rules match src/utils/locationCombos.ts).
 //
 // Google reads the page before any JavaScript runs. .htaccess sends /locations/...
 // here; this file reads the location and its listings from Supabase and puts the
@@ -24,7 +26,12 @@ if ($html === false) {
 
 $config = loc_config();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
-$slug = preg_match('#^/locations/([a-z0-9-]+)/?$#i', $path, $m) ? strtolower($m[1]) : '';
+$slug = '';
+$comboSeg = '';
+if (preg_match('#^/locations/([a-z0-9-]+)(?:/([a-z0-9-]+))?/?$#i', $path, $m)) {
+    $slug = strtolower($m[1]);
+    $comboSeg = isset($m[2]) ? strtolower($m[2]) : '';
+}
 $page = max(1, (int) ($_GET['page'] ?? 1));
 
 if (!$config || $slug === '') {
@@ -63,7 +70,7 @@ $ids = array_values(array_unique(array_merge([$loc['id']], array_column($descend
 $idList = implode(',', $ids);
 
 // Counts and price range from active listings (one light query)
-$all = loc_get($config, 'properties?select=listing_type,property_type,price,location_id&status=eq.active&location_id=in.(' . $idList . ')&limit=5000') ?: [];
+$all = loc_get($config, 'properties?select=listing_type,property_type,price,bedrooms,location_id&status=eq.active&location_id=in.(' . $idList . ')&limit=5000') ?: [];
 $total = count($all);
 $sale = count(array_filter($all, fn($r) => ($r['listing_type'] ?? '') === 'sale'));
 $rent = count(array_filter($all, fn($r) => ($r['listing_type'] ?? '') === 'rent'));
@@ -74,10 +81,53 @@ foreach ($all as $r) {
 }
 arsort($types);
 
+// Combination page? e.g. duplexes-for-sale -> listing sale, type duplex
+$combo = null;
+if ($comboSeg !== '') {
+    $combo = loc_parse_combo($comboSeg, array_keys($types));
+    if (!$combo) { // not a valid combination address
+        http_response_code(404);
+        echo loc_inject($html, ['<title>Page not found | RAPAVO</title>', '<meta name="robots" content="noindex" />'], '');
+        exit;
+    }
+}
+$matches = function ($r) use ($combo) {
+    if (!$combo) return true;
+    if (($r['listing_type'] ?? '') !== $combo['listing']) return false;
+    if (!empty($combo['ptype']) && ($r['property_type'] ?? '') !== $combo['ptype']) return false;
+    if (!empty($combo['beds']) && (int) ($r['bedrooms'] ?? 0) !== (int) $combo['beds']) return false;
+    return true;
+};
+$comboCount = count(array_filter($all, $matches));
+
+// Counts for every combination here (for related searches)
+$comboCounts = [];
+foreach ($all as $r) {
+    $lt = $r['listing_type'] ?? '';
+    $pt = $r['property_type'] ?? '';
+    $bd = (int) ($r['bedrooms'] ?? 0);
+    if ($lt === '') continue;
+    $keys = [[$lt, '', 0]];
+    if ($pt !== '') $keys[] = [$lt, $pt, 0];
+    if ($pt !== '' && ($lt === 'sale' || $lt === 'rent') && $bd >= 1 && $bd <= 5) $keys[] = [$lt, $pt, $bd];
+    foreach ($keys as $k) {
+        $id = implode('|', $k);
+        if (!isset($comboCounts[$id])) $comboCounts[$id] = ['listing' => $k[0], 'ptype' => $k[1], 'beds' => $k[2], 'count' => 0];
+        $comboCounts[$id]['count']++;
+    }
+}
+usort($comboCounts, fn($a, $b) => $b['count'] <=> $a['count']);
+
 // The listings on this page
 $offset = ($page - 1) * LOC_PAGE_SIZE;
+$filter = '';
+if ($combo) {
+    $filter .= '&listing_type=eq.' . rawurlencode($combo['listing']);
+    if (!empty($combo['ptype'])) $filter .= '&property_type=eq.' . rawurlencode($combo['ptype']);
+    if (!empty($combo['beds'])) $filter .= '&bedrooms=eq.' . (int) $combo['beds'];
+}
 $listings = loc_get($config, 'properties?select=id,title,price,listing_type,property_type,bedrooms,bathrooms,location,cover_url'
-    . '&status=eq.active&location_id=in.(' . $idList . ')&order=created_at.desc&limit=' . LOC_PAGE_SIZE . '&offset=' . $offset) ?: [];
+    . '&status=eq.active&location_id=in.(' . $idList . ')' . $filter . '&order=created_at.desc&limit=' . LOC_PAGE_SIZE . '&offset=' . $offset) ?: [];
 
 // Neighbourhoods (direct children) and nearby areas (same parent)
 $neighbourhoods = array_values(array_filter($descendants, fn($d) => (int) ($d['depth'] ?? 0) === 1));
@@ -90,8 +140,13 @@ $nearby = !empty($loc['parent_id'])
 $name = (string) $loc['name'];
 $seoTitle = trim((string) ($loc['seo_title'] ?? ''));
 $seoDesc = trim((string) ($loc['seo_description'] ?? ''));
-$heading = 'Properties for Sale and Rent in ' . $name;
-if ($seoDesc !== '') {
+$heading = $combo ? loc_combo_heading($name, $combo) : 'Properties for Sale and Rent in ' . $name;
+$pagePath = '/locations/' . $slug . ($combo ? '/' . $comboSeg : '');
+if ($combo) {
+    $intro = $comboCount > 0
+        ? 'Browse ' . $comboCount . ' ' . lcfirst($heading) . '. See photos, prices and details, and call or WhatsApp verified agents directly on RAPAVO.'
+        : $heading . ': new listings from verified agents appear here as soon as they are published.';
+} elseif ($seoDesc !== '') {
     $intro = $seoDesc;
 } elseif ($total > 0) {
     $intro = "Browse $total " . ($total === 1 ? 'property' : 'properties') . " in $name"
@@ -101,11 +156,13 @@ if ($seoDesc !== '') {
 } else {
     $intro = "Find homes, land and commercial properties in $name. New listings from verified agents appear here as soon as they are published.";
 }
-$title = ($seoTitle !== '' ? $seoTitle : $heading) . ($page > 1 ? " (Page $page)" : '') . ' | RAPAVO';
-$canonical = RAPAVO_SITE . '/locations/' . $slug . ($page > 1 ? '?page=' . $page : '');
+$title = (!$combo && $seoTitle !== '' ? $seoTitle : $heading) . ($page > 1 ? " (Page $page)" : '') . ' | RAPAVO';
+$canonical = RAPAVO_SITE . $pagePath . ($page > 1 ? '?page=' . $page : '');
 
-// Same rule as the sitemap: enabled for SEO, has its title/description, and 3+ listings.
-$indexable = !empty($loc['is_seo_enabled']) && $seoTitle !== '' && $seoDesc !== '' && $total >= LOC_MIN_LISTINGS;
+// Same rule as the sitemap: the location is enabled for SEO with its title/description,
+// and this page (the location, or this combination) has at least 3 listings.
+$indexable = !empty($loc['is_seo_enabled']) && $seoTitle !== '' && $seoDesc !== ''
+    && ($combo ? $comboCount : $total) >= LOC_MIN_LISTINGS;
 
 $image = null;
 foreach ($listings as $l) {
@@ -121,7 +178,7 @@ $head = [
     '<meta name="robots" content="' . ($indexable ? 'index, follow' : 'noindex, follow') . '" />',
     '<meta property="og:site_name" content="RAPAVO" />',
     '<meta property="og:type" content="website" />',
-    '<meta property="og:title" content="' . $e($seoTitle !== '' ? $seoTitle : $heading) . '" />',
+    '<meta property="og:title" content="' . $e(!$combo && $seoTitle !== '' ? $seoTitle : $heading) . '" />',
     '<meta property="og:description" content="' . $e($intro) . '" />',
     '<meta property="og:url" content="' . $e($canonical) . '" />',
 ];
@@ -134,6 +191,7 @@ if ($image) {
 $crumbs = [['Home', RAPAVO_SITE . '/']];
 foreach ($ancestors as $a) $crumbs[] = [$a['name'], RAPAVO_SITE . '/locations/' . $a['slug']];
 $crumbs[] = [$name, RAPAVO_SITE . '/locations/' . $slug];
+if ($combo) $crumbs[] = [str_replace(' in ' . $name, '', $heading), RAPAVO_SITE . $pagePath];
 $schema = [
     [
         '@context' => 'https://schema.org',
@@ -148,7 +206,7 @@ if ($listings) {
         '@context' => 'https://schema.org',
         '@type' => 'ItemList',
         'name' => $heading,
-        'numberOfItems' => $total,
+        'numberOfItems' => $combo ? $comboCount : $total,
         'itemListElement' => array_map(fn($l, $i) => [
             '@type' => 'ListItem',
             'position' => $offset + $i + 1,
@@ -170,7 +228,8 @@ $b .= '<h1 style="font-size:28px;font-weight:600;margin:12px 0 8px">' . $e($head
 $b .= '<p style="color:#4b5563;max-width:48rem">' . $e($intro) . '</p>';
 
 if ($listings) {
-    $b .= '<h2 style="font-size:18px;margin:24px 0 8px">' . $e("$total " . ($total === 1 ? 'property' : 'properties') . " in $name") . '</h2><ul style="padding:0;list-style:none">';
+    $shown = $combo ? $comboCount : $total;
+    $b .= '<h2 style="font-size:18px;margin:24px 0 8px">' . $e($combo ? "$shown listings: $heading" : "$shown " . ($shown === 1 ? 'property' : 'properties') . " in $name") . '</h2><ul style="padding:0;list-style:none">';
     foreach ($listings as $l) {
         $facts = [];
         if (!empty($l['price']) && $l['price'] > 0) $facts[] = '₦' . number_format((float) $l['price']);
@@ -182,11 +241,11 @@ if ($listings) {
             . $e($l['title'] ?? 'Property') . '</a> <span style="color:#6b7280">' . $e(implode(' · ', $facts)) . '</span></li>';
     }
     $b .= '</ul>';
-    $pages = (int) ceil($total / LOC_PAGE_SIZE);
+    $pages = (int) ceil($shown / LOC_PAGE_SIZE);
     if ($pages > 1) {
         $b .= '<p>';
-        if ($page > 1) $b .= '<a href="/locations/' . $e($slug) . ($page > 2 ? '?page=' . ($page - 1) : '') . '" rel="prev">Previous page</a> ';
-        if ($page < $pages) $b .= '<a href="/locations/' . $e($slug) . '?page=' . ($page + 1) . '" rel="next">Next page</a>';
+        if ($page > 1) $b .= '<a href="' . $e($pagePath) . ($page > 2 ? '?page=' . ($page - 1) : '') . '" rel="prev">Previous page</a> ';
+        if ($page < $pages) $b .= '<a href="' . $e($pagePath) . '?page=' . ($page + 1) . '" rel="next">Next page</a>';
         $b .= '</p>';
     }
 } else {
@@ -199,13 +258,17 @@ if ($neighbourhoods) {
     $b .= '</p>';
 }
 
+// Related searches: the busiest combination pages here (not the one on screen)
 $related = [];
-if ($sale) $related[] = ['Properties for sale in ' . $name, '?listing=sale'];
-if ($rent) $related[] = ['Properties for rent in ' . $name, '?listing=rent'];
-foreach (array_slice(array_keys($types), 0, 6) as $t) $related[] = [loc_plural(loc_title($t)) . ' in ' . $name, '?ptype=' . rawurlencode($t)];
+foreach ($comboCounts as $c) {
+    $seg = loc_combo_segment($c);
+    if ($seg === null || $seg === $comboSeg) continue;
+    $related[$seg] = [loc_combo_heading($name, $c), '/locations/' . $slug . '/' . $seg];
+    if (count($related) >= 12) break;
+}
 if ($related) {
     $b .= '<h2 style="font-size:18px;margin:24px 0 8px">Related searches</h2><p>';
-    $b .= implode(' · ', array_map(fn($r) => '<a href="/locations/' . $e($slug) . $e($r[1]) . '">' . $e($r[0]) . '</a>', $related));
+    $b .= implode(' · ', array_map(fn($r) => '<a href="' . $e($r[1]) . '">' . $e($r[0]) . '</a>', array_values($related)));
     $b .= '</p>';
 }
 
@@ -311,4 +374,66 @@ function loc_jpg($url)
         $url,
         1
     );
+}
+
+// ---------- Combination pages (same rules as src/utils/locationCombos.ts) ----------
+
+function loc_type_slug($type)
+{
+    return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower(loc_plural(loc_title($type)))), '-');
+}
+
+// ['listing' => 'sale', 'ptype' => 'duplex', 'beds' => 2] -> "2-bedroom-duplexes-for-sale"; null = no page
+function loc_combo_segment(array $c)
+{
+    $listing = $c['listing'] ?? '';
+    $ptype = $c['ptype'] ?? '';
+    $beds = (int) ($c['beds'] ?? 0);
+    if ($listing === 'shortlet') {
+        if ($beds) return null;
+        return $ptype !== '' ? 'shortlet-' . loc_type_slug($ptype) : 'shortlets';
+    }
+    if ($listing !== 'sale' && $listing !== 'rent') return null;
+    if ($beds && $ptype === '') return null;
+    $bedPart = $beds ? $beds . '-bedroom-' : '';
+    return $ptype !== '' ? $bedPart . loc_type_slug($ptype) . '-for-' . $listing : 'for-' . $listing;
+}
+
+function loc_parse_combo($seg, array $knownTypes)
+{
+    if ($seg === 'for-sale') return ['listing' => 'sale'];
+    if ($seg === 'for-rent') return ['listing' => 'rent'];
+    if ($seg === 'shortlets' || $seg === 'shortlet') return ['listing' => 'shortlet'];
+    $typeFrom = function ($part) use ($knownTypes) {
+        foreach ($knownTypes as $t) {
+            if (loc_type_slug($t) === $part || trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($t)), '-') === $part) return $t;
+        }
+        $guess = preg_replace('/s$/', '', preg_replace('/(x|ch|sh)es$/', '$1', str_replace('-', '_', $part)));
+        return $guess !== '' ? $guess : null;
+    };
+    if (preg_match('/^shortlet-([a-z0-9-]+)$/', $seg, $m)) {
+        $t = $typeFrom($m[1]);
+        return $t ? ['listing' => 'shortlet', 'ptype' => $t] : null;
+    }
+    if (preg_match('/^(?:([1-5])-bedroom-)?([a-z0-9-]+?)-for-(sale|rent)$/', $seg, $m)) {
+        $t = $typeFrom($m[2]);
+        if (!$t) return null;
+        $c = ['listing' => $m[3], 'ptype' => $t];
+        if ($m[1] !== '') $c['beds'] = (int) $m[1];
+        return $c;
+    }
+    return null;
+}
+
+// "Duplexes for Sale in Lekki", "2 Bedroom Apartments for Rent in Ajah", "Shortlets in Lekki"
+function loc_combo_heading($name, array $c)
+{
+    $ptype = $c['ptype'] ?? '';
+    $what = $ptype !== '' ? loc_plural(loc_title($ptype)) : 'Properties';
+    $bedPart = !empty($c['beds']) ? $c['beds'] . ' Bedroom ' : '';
+    if (($c['listing'] ?? '') === 'shortlet') {
+        return ($ptype !== '' || $bedPart) ? "{$bedPart}Shortlet $what in $name" : "Shortlets in $name";
+    }
+    $phrase = ($c['listing'] ?? '') === 'sale' ? 'for Sale' : ((($c['listing'] ?? '') === 'rent') ? 'for Rent' : 'for Sale and Rent');
+    return "$bedPart$what $phrase in $name";
 }
