@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { usePageMeta } from "../hooks/usePageMeta";
-import { useGetLocationPageQuery } from "../api/locationApi";
+import { useGetLocationPageQuery, useResolveLocationSlugQuery } from "../api/locationApi";
 import { useGetPropertiesQuery } from "../api/propertyApi";
 import PropertyCard from "../components/PropertyCard/PropertyCard";
 import { ExploreSkeletonGrid } from "../components/Explore/ExploreStates";
@@ -40,6 +41,19 @@ export default function LocationPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { data: info, isLoading: infoLoading, error: infoError } = useGetLocationPageQuery(slug, { skip: !slug });
+
+  // Short or alternative name (e.g. /locations/lekki): find the official address and go there.
+  // (On the live site the server already does this with a permanent redirect; this covers links inside the app.)
+  const unknownLocation = !!slug && !infoLoading && !infoError && info === null;
+  const { data: officialAddress, isFetching: resolving } = useResolveLocationSlugQuery(slug.replace(/-/g, " "), {
+    skip: !unknownLocation,
+  });
+  const redirectSlug = officialAddress && officialAddress.slug !== slug ? officialAddress.slug : null;
+  useEffect(() => {
+    if (redirectSlug) {
+      navigate(`/locations/${redirectSlug}${combo ? `/${combo}` : ""}${window.location.search}`, { replace: true });
+    }
+  }, [redirectSlug, combo, navigate]);
 
   // /duplexes-for-sale etc. -> filters. null = not a valid combination address.
   const parsed: Combo | null = combo ? parseCombo(combo, info?.propertyTypes.map((t) => t.type) ?? []) : null;
@@ -150,6 +164,11 @@ export default function LocationPage() {
   }
 
   // ---------- Not found ----------
+  // While checking for (or moving to) the official address, show a short loading message.
+  if (unknownLocation && (resolving || redirectSlug)) {
+    return <div className="max-w-3xl mx-auto px-4 py-20 text-center text-gray-500">Loading...</div>;
+  }
+
   if ((!infoLoading && !infoError && info === null) || (info && badCombo)) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">

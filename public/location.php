@@ -44,7 +44,17 @@ if ($rows === null) { // database unreachable: send the normal page
     echo $html;
     exit;
 }
-if (!$rows) { // unknown location: React shows "We couldn't find that location"
+if (!$rows) {
+    // Short or alternative name, e.g. /locations/lekki -> /locations/lekki-lagos:
+    // send a permanent (301) redirect, keeping any combination and ?options.
+    $target = loc_redirect_target($config, $slug);
+    if ($target !== null) {
+        $qs = $_SERVER['QUERY_STRING'] ?? '';
+        $dest = '/locations/' . $target . ($comboSeg !== '' ? '/' . $comboSeg : '') . ($qs !== '' ? '?' . $qs : '');
+        header('Location: ' . RAPAVO_SITE . $dest, true, 301);
+        exit;
+    }
+    // Unknown location: React shows "We couldn't find that location"
     http_response_code(404);
     echo loc_inject($html, [
         '<title>Location not found | RAPAVO</title>',
@@ -436,4 +446,19 @@ function loc_combo_heading($name, array $c)
     }
     $phrase = ($c['listing'] ?? '') === 'sale' ? 'for Sale' : ((($c['listing'] ?? '') === 'rent') ? 'for Rent' : 'for Sale and Rent');
     return "$bedPart$what $phrase in $name";
+}
+
+// The official address for a short or alternative name, using Azubuike's resolve_location
+// (exact names and approved spellings only). null = no single clear match, so no redirect.
+function loc_redirect_target($config, $slug)
+{
+    $name = trim(str_replace('-', ' ', $slug));
+    if ($name === '') return null;
+    $res = loc_rpc($config, 'resolve_location', ['p_input' => $name]);
+    if (!is_array($res) || !$res) return null;
+    $match = $res[0];
+    if (($match['match_status'] ?? '') !== 'matched' || empty($match['location_slug'])) return null; // unmatched or ambiguous
+    $target = strtolower((string) $match['location_slug']);
+    if (!preg_match('/^[a-z0-9-]+$/', $target) || $target === $slug) return null; // never redirect to itself
+    return $target;
 }
