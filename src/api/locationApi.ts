@@ -34,6 +34,9 @@ export type LocationPageData = {
     maxPrice: number | null;
   };
   propertyTypes: { type: string; count: number }[]; // only types that have listings here
+  // Combination pages with listings here, busiest first, e.g.
+  // { listing: "sale", ptype: "duplex", count: 12 } -> Duplexes for Sale in Lekki
+  combos: { listing: string; ptype?: string; beds?: number; count: number }[];
 };
 
 const LINK_FIELDS = "id,name,slug,type,parent_id";
@@ -88,7 +91,7 @@ export const locationApi = api.injectEndpoints({
           // 4. Counts from the active listings in this area (one light query)
           const { data: rows } = await supabase
             .from("properties")
-            .select("property_type, listing_type, price, location_id")
+            .select("property_type, listing_type, price, bedrooms, location_id")
             .eq("status", "active")
             .in("location_id", locationIds)
             .limit(5000);
@@ -107,6 +110,25 @@ export const locationApi = api.injectEndpoints({
             let id: string | null = r.location_id;
             while (id && parentOf.get(id) && parentOf.get(id) !== location.id) id = parentOf.get(id) ?? null;
             if (id && parentOf.get(id) === location.id) childCount.set(id, (childCount.get(id) ?? 0) + 1);
+          });
+
+          // Counts for each combination page (listing type; type + listing; bedrooms + type + listing)
+          const comboCounts = new Map<string, { listing: string; ptype?: string; beds?: number; count: number }>();
+          const addCombo = (key: string, c: { listing: string; ptype?: string; beds?: number }) => {
+            const existing = comboCounts.get(key);
+            if (existing) existing.count += 1;
+            else comboCounts.set(key, { ...c, count: 1 });
+          };
+          listings.forEach((r: any) => {
+            const listing = r.listing_type;
+            const ptype = r.property_type;
+            const beds = Number(r.bedrooms);
+            if (!listing) return;
+            addCombo(`l:${listing}`, { listing });
+            if (ptype) addCombo(`lp:${listing}:${ptype}`, { listing, ptype });
+            if (ptype && (listing === "sale" || listing === "rent") && Number.isInteger(beds) && beds >= 1 && beds <= 5) {
+              addCombo(`blp:${beds}:${listing}:${ptype}`, { listing, ptype, beds });
+            }
           });
 
           const neighbourhoods = descendants
@@ -132,6 +154,7 @@ export const locationApi = api.injectEndpoints({
               propertyTypes: Array.from(typeCounts, ([type, count]) => ({ type, count })).sort(
                 (a, b) => b.count - a.count,
               ),
+              combos: Array.from(comboCounts.values()).sort((a, b) => b.count - a.count),
             },
           };
         } catch (err: any) {
@@ -187,7 +210,29 @@ export const locationApi = api.injectEndpoints({
         }
       },
     }),
+
+    // Turns a place name typed on listings ("Lekki", "Eti-Osa") into its location page,
+    // using Azubuike's resolve_location (exact name or approved spelling only).
+    // Returns null when there is no single clear match.
+    resolveLocationSlug: builder.query<{ name: string; slug: string } | null, string>({
+      async queryFn(name) {
+        try {
+          const { data, error } = await supabase.rpc("resolve_location", { p_input: name });
+          if (error) return { data: null };
+          const match = ((data ?? []) as any[])[0];
+          if (!match || match.match_status !== "matched" || !match.location_slug) return { data: null };
+          return { data: { name: match.location_name ?? name, slug: match.location_slug } };
+        } catch {
+          return { data: null };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetLocationPageQuery, useGetLocationByIdQuery, useGetSeoLocationsQuery } = locationApi;
+export const {
+  useGetLocationPageQuery,
+  useGetLocationByIdQuery,
+  useGetSeoLocationsQuery,
+  useResolveLocationSlugQuery,
+} = locationApi;

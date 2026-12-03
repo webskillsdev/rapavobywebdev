@@ -33,6 +33,7 @@ function App() {
         <Routes>
           <Route path="/" element={<ListingPage />} />
           <Route path="/locations/:slug" element={<LocationPage />} />
+          <Route path="/locations/:slug/:combo" element={<LocationPage />} />
           <Route path="/property/:slug" element={<PropertyDetailsPage />} />
           <Route path="/share/:slug" element={<PublicPropertyPage />} />
           <Route path="/login" element={<LoginPage />} />

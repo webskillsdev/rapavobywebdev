@@ -876,6 +876,7 @@ toggleSavedProperty: builder.mutation({
         amenities,
         ids,
         locationIds,
+        bedroomsExact,
         sort,
       }) {
         try {
@@ -931,6 +932,8 @@ toggleSavedProperty: builder.mutation({
           if (minPrice) query = query.gte("price", minPrice);
           if (maxPrice) query = query.lte("price", maxPrice);
           if (bedrooms) query = query.gte("bedrooms", bedrooms);
+          // "2 Bedroom Apartments" pages: exactly that many bedrooms.
+          if (bedroomsExact) query = query.eq("bedrooms", bedroomsExact);
           if (bathrooms) query = query.gte("bathrooms", bathrooms);
           if (minSqm) query = query.gte("sqm", minSqm);
           // A location card: show exactly the listings that card counted.
