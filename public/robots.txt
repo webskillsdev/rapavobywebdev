@@ -16,4 +16,38 @@ Disallow: /reset-password
 Disallow: /forgot-password
 Disallow: /card-preview
 
+# OpenAI: ChatGPT search (so ChatGPT can find and cite RAPAVO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /my-listings
+Disallow: /post-property
+Disallow: /profile
+Disallow: /dashboard
+Disallow: /agent-dashboard
+Disallow: /saved
+Disallow: /feed
+Disallow: /verification
+Disallow: /become-agent
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /forgot-password
+Disallow: /card-preview
+
+# OpenAI: GPTBot
+User-agent: GPTBot
+Allow: /
+Disallow: /my-listings
+Disallow: /post-property
+Disallow: /profile
+Disallow: /dashboard
+Disallow: /agent-dashboard
+Disallow: /saved
+Disallow: /feed
+Disallow: /verification
+Disallow: /become-agent
+Disallow: /auth/
+Disallow: /reset-password
+Disallow: /forgot-password
+Disallow: /card-preview
+
 Sitemap: https://rapavo.com/sitemap.xml
