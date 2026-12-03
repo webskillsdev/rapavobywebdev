@@ -3,7 +3,9 @@
 // .htaccess sends /sitemap.xml here. It lists:
 //   1. the fixed public pages
 //   2. every location page that qualifies (Azubuike's get_seo_location_pages:
-//      switched on for SEO, has its SEO title/description, and 3+ listings)
+//      switched on for SEO, has its SEO title/description, and 3+ listings),
+//      plus each of its combination pages with 3+ listings
+//      (e.g. /locations/lekki-lagos/duplexes-for-sale; rules match src/utils/locationCombos.ts)
 //   3. every published (active) property, using the same address as its canonical tag
 // If the database can't be reached, the fixed pages are still listed.
 //
@@ -35,16 +37,27 @@ foreach ($static as $page) {
     echo "  </url>\n";
 }
 
-foreach (rapavo_seo_locations() as $loc) {
+$properties = rapavo_active_properties();
+$seoLocations = rapavo_seo_locations();
+$comboPages = rapavo_combo_pages($seoLocations, $properties);
+
+foreach ($seoLocations as $loc) {
     if (empty($loc['location_slug'])) continue;
     echo "  <url>\n";
     echo '    <loc>' . htmlspecialchars(RAPAVO_SITE . '/locations/' . $loc['location_slug'], ENT_XML1, 'UTF-8') . "</loc>\n";
     echo "    <changefreq>daily</changefreq>\n";
     echo "    <priority>0.9</priority>\n";
     echo "  </url>\n";
+    foreach ($comboPages[$loc['location_id'] ?? ''] ?? [] as $seg) {
+        echo "  <url>\n";
+        echo '    <loc>' . htmlspecialchars(RAPAVO_SITE . '/locations/' . $loc['location_slug'] . '/' . $seg, ENT_XML1, 'UTF-8') . "</loc>\n";
+        echo "    <changefreq>daily</changefreq>\n";
+        echo "    <priority>0.8</priority>\n";
+        echo "  </url>\n";
+    }
 }
 
-foreach (rapavo_active_properties() as $p) {
+foreach ($properties as $p) {
     if (empty($p['id'])) continue;
     $loc = RAPAVO_SITE . '/property/' . rapavo_slug($p['title'] ?? '', $p['id']);
     echo "  <url>\n";
@@ -101,7 +114,7 @@ function rapavo_active_properties()
     $key = $config['supabase_publishable_key'];
     $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json'];
     $base = rtrim($config['supabase_url'], '/') . '/rest/v1/properties'
-        . '?select=id,title,created_at&status=eq.active&order=created_at.desc';
+        . '?select=id,title,created_at,location_id,listing_type,property_type,bedrooms&status=eq.active&order=created_at.desc';
 
     $all = [];
     $pageSize = 1000;
@@ -147,4 +160,74 @@ function rapavo_get_json($url, array $headers, $postBody = null)
     if (!$body) return null;
     $rows = json_decode($body, true);
     return is_array($rows) ? $rows : null;
+}
+
+// ---------- Combination pages ----------
+
+// For each SEO location: the combination pages (address parts) that have 3+ listings
+// across the location and all its neighbourhoods. Returns [location_id => [segment, ...]].
+function rapavo_combo_pages(array $seoLocations, array $properties)
+{
+    $config = rapavo_config();
+    if (!$config || !$seoLocations || !$properties) return [];
+
+    // Every active location's parent, to roll neighbourhood listings up to their area.
+    $key = $config['supabase_publishable_key'];
+    $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json'];
+    $rows = rapavo_get_json(rtrim($config['supabase_url'], '/') . '/rest/v1/locations?select=id,parent_id&is_active=eq.true&limit=10000', $headers);
+    if (!is_array($rows)) return [];
+    $parentOf = [];
+    foreach ($rows as $r) $parentOf[$r['id']] = $r['parent_id'] ?? null;
+
+    $wanted = [];
+    foreach ($seoLocations as $l) if (!empty($l['location_id'])) $wanted[$l['location_id']] = true;
+
+    $counts = []; // [location_id][segment] => count
+    foreach ($properties as $p) {
+        $segments = rapavo_combo_segments_for($p);
+        if (!$segments || empty($p['location_id'])) continue;
+        $id = $p['location_id'];
+        for ($i = 0; $id && $i < 10; $i++) { // the listing's location and every area above it
+            if (isset($wanted[$id])) {
+                foreach ($segments as $seg) $counts[$id][$seg] = ($counts[$id][$seg] ?? 0) + 1;
+            }
+            $id = $parentOf[$id] ?? null;
+        }
+    }
+
+    $pages = [];
+    foreach ($counts as $locId => $bySeg) {
+        arsort($bySeg);
+        foreach ($bySeg as $seg => $n) if ($n >= 3) $pages[$locId][] = $seg;
+    }
+    return $pages;
+}
+
+// The combination pages one listing belongs to, e.g. a 2-bed apartment for rent:
+// for-rent, apartments-for-rent, 2-bedroom-apartments-for-rent
+function rapavo_combo_segments_for(array $p)
+{
+    $listing = $p['listing_type'] ?? '';
+    $ptype = $p['property_type'] ?? '';
+    $beds = (int) ($p['bedrooms'] ?? 0);
+    if ($listing === 'shortlet') {
+        return $ptype !== '' ? ['shortlets', 'shortlet-' . rapavo_type_slug($ptype)] : ['shortlets'];
+    }
+    if ($listing !== 'sale' && $listing !== 'rent') return [];
+    $segs = ['for-' . $listing];
+    if ($ptype !== '') {
+        $segs[] = rapavo_type_slug($ptype) . '-for-' . $listing;
+        if ($beds >= 1 && $beds <= 5) $segs[] = $beds . '-bedroom-' . rapavo_type_slug($ptype) . '-for-' . $listing;
+    }
+    return $segs;
+}
+
+// "duplex" -> "duplexes", "apartment" -> "apartments", "land" -> "land"
+function rapavo_type_slug($type)
+{
+    $label = ucwords(strtolower(trim(preg_replace('/[_-]+/', ' ', (string) $type))));
+    if (!preg_match('/land$/i', $label) && !preg_match('/s$/i', $label)) {
+        $label .= preg_match('/(x|ch|sh)$/i', $label) ? 'es' : 's';
+    }
+    return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($label)), '-');
 }
