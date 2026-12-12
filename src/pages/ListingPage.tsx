@@ -1,7 +1,7 @@
 import { usePageMeta } from "../hooks/usePageMeta";
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { RootState as RootStateType } from "../store";
 import ExploreLoggedIn from "./ExploreLoggedIn";
 import { useGetPropertiesQuery } from "../api/propertyApi";
@@ -35,6 +35,8 @@ const RECOMMENDED_TABS = [
 
 function FeaturedCard({ property }: { property: any }) {
   const { save, savePrompt } = useSaveProperty();
+  const navigate = useNavigate();
+  const propertyPath = `/property/${buildShareSlug(property.title, property.id)}`;
 
   function handleHeartClick(e: React.MouseEvent) {
     e.stopPropagation();
@@ -42,8 +44,14 @@ function FeaturedCard({ property }: { property: any }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 overflow-hidden hover:shadow-sm transition">
+    <>
+      {/* Kept outside the card, so clicks inside the sign-in pop-up don't open the property */}
       {savePrompt}
+      {/* The whole card opens the property; the heart, Call and WhatsApp keep their own actions */}
+      <div
+        onClick={() => navigate(propertyPath)}
+        className="cursor-pointer rounded-xl border border-gray-200 overflow-hidden hover:shadow-sm transition"
+      >
       <div className="relative aspect-[16/10] bg-gray-100">
         <SafeImage src={property.primary_media} alt={property.title} className="h-full w-full object-cover" />
         {property.listing_type && (
@@ -73,13 +81,15 @@ function FeaturedCard({ property }: { property: any }) {
         )}
         <AgentContactStrip property={property} />
         <Link
-          to={`/property/${buildShareSlug(property.title, property.id)}`}
+          to={propertyPath}
+          onClick={(e) => e.stopPropagation()}
           className="mt-2 block text-center text-sm font-medium text-green-700 border border-green-200 rounded-md py-1.5 hover:bg-green-50"
         >
           View Property →
         </Link>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
