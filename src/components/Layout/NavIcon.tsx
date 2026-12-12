@@ -47,6 +47,19 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 8v8M8 12h8" />
     </>
   ),
+  "Post a Request": (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M12 11v6M9 14h6" />
+    </>
+  ),
+  "My Requests": (
+    <>
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <path d="M9 12h6M9 16h4" />
+    </>
+  ),
   "Leads": users,
   "Messages": <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   "Property Boost": (

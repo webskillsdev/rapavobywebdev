@@ -94,7 +94,11 @@ export default function BuyerDashboardPage() {
         )}
         {matches.length === 0 && !matchesLoading && (
           <p className="mt-8 text-sm text-gray-500">
-            No property matches yet — submit a property request to get matched automatically.
+            No property matches yet —{" "}
+            <Link to="/post-request" className="font-medium text-green-700 hover:underline">
+              post a property request
+            </Link>{" "}
+            to get matched automatically.
           </p>
         )}
 

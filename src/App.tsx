@@ -16,6 +16,9 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import BuyerDashboardPage from "./pages/BuyerDashboardPage";
 import PostPropertyPage from "./pages/PostPropertyPage";
+import PostRequestPage from "./pages/PostRequestPage";
+import MyRequestsPage from "./pages/MyRequestsPage";
+import BuyerRequestsPage from "./pages/BuyerRequestsPage";
 import AuthCallbackPage from "./pages/AuthCallbackPage";
 import AgentDashboardPage from "./pages/AgentDashboardPage";
 import MyListingsPage from "./pages/MyListingsPage";
@@ -48,6 +51,9 @@ function App() {
           <Route path="/dashboard" element={<BuyerDashboardPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="/post-property" element={<PostPropertyPage />} />
+          <Route path="/post-request" element={<PostRequestPage />} />
+          <Route path="/my-requests" element={<MyRequestsPage />} />
+          <Route path="/buyer-requests" element={<BuyerRequestsPage />} />
           <Route path="/agent-dashboard" element={<AgentDashboardPage />} />
           <Route path="/agent-dashboard" element={<AgentDashboardPage />} />
           <Route path="/my-listings" element={<MyListingsPage />} />

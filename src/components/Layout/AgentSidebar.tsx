@@ -13,7 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Feed", to: "/feed" },
   { label: "Explore", to: "/" },
   { label: "My Listings", to: "/my-listings" },
-  { label: "Buyer Requests", to: "/agent-dashboard#requests" },
+  { label: "Buyer Requests", to: "/buyer-requests" },
   { label: "Leads", to: null },
   { label: "Messages", to: null },
   { label: "Property Boost", to: null },

@@ -4,6 +4,9 @@ Allow: /
 # Private, logged-in pages: nothing useful for search engines
 Disallow: /my-listings
 Disallow: /post-property
+Disallow: /post-request
+Disallow: /my-requests
+Disallow: /buyer-requests
 Disallow: /profile
 Disallow: /dashboard
 Disallow: /agent-dashboard

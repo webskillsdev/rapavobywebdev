@@ -26,7 +26,7 @@ export default function AgentBuyerRequests({
       <div className="flex items-center justify-between mb-1">
         <p className="font-semibold text-gray-900">Buyer Requests</p>
         {total > 0 && (
-          <Link to="/my-listings" className="text-xs font-medium text-green-600 hover:underline">
+          <Link to="/buyer-requests" className="text-xs font-medium text-green-600 hover:underline">
             View all ({total})
           </Link>
         )}

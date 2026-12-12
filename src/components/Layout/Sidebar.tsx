@@ -16,6 +16,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Feed", to: "/feed" },
   { label: "Explore", to: "/" },
   { label: "Saved Properties", to: "/saved", countKey: "saved" },
+  { label: "Post a Request", to: "/post-request" },
+  { label: "My Requests", to: "/my-requests" },
   { label: "Property Alerts", to: null },
   { label: "Comparisons", to: null },
   { label: "Messages", to: null },
