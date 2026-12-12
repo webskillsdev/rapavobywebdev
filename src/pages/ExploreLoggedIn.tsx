@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useGetPropertiesQuery } from "../api/propertyApi";
 import { useSaveProperty } from "../hooks/useSaveProperty";
@@ -41,6 +41,8 @@ const BED_BATH_OPTIONS = ["Any", "1", "2", "3", "4", "5+"];
 
 function ExploreCard({ property }: { property: any }) {
   const { save, savePrompt } = useSaveProperty();
+  const navigate = useNavigate();
+  const propertyPath = `/property/${buildShareSlug(property.title, property.id)}`;
 
   function handleHeartClick(e: React.MouseEvent) {
     e.stopPropagation();
@@ -48,8 +50,14 @@ function ExploreCard({ property }: { property: any }) {
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 overflow-hidden hover:shadow-sm transition">
+    <>
+      {/* Kept outside the card, so clicks inside the sign-in pop-up don't open the property */}
       {savePrompt}
+      {/* The whole card opens the property; the heart, Call and WhatsApp keep their own actions */}
+      <div
+        onClick={() => navigate(propertyPath)}
+        className="cursor-pointer rounded-xl border border-gray-200 overflow-hidden hover:shadow-sm transition"
+      >
       <div className="relative aspect-[16/10] bg-gray-100">
         <SafeImage src={property.primary_media} alt={property.title} className="h-full w-full object-cover" />
         {property.listing_type && (
@@ -81,13 +89,15 @@ function ExploreCard({ property }: { property: any }) {
         )}
         <AgentContactStrip property={property} />
         <Link
-          to={`/property/${buildShareSlug(property.title, property.id)}`}
+          to={propertyPath}
+          onClick={(e) => e.stopPropagation()}
           className="mt-2 block text-center text-sm font-medium text-green-700 border border-green-200 rounded-md py-1.5 hover:bg-green-50"
         >
           View Property →
         </Link>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
