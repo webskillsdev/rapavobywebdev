@@ -24,6 +24,9 @@ User-agent: OAI-SearchBot
 Allow: /
 Disallow: /my-listings
 Disallow: /post-property
+Disallow: /post-request
+Disallow: /my-requests
+Disallow: /buyer-requests
 Disallow: /profile
 Disallow: /dashboard
 Disallow: /agent-dashboard
@@ -41,6 +44,9 @@ User-agent: GPTBot
 Allow: /
 Disallow: /my-listings
 Disallow: /post-property
+Disallow: /post-request
+Disallow: /my-requests
+Disallow: /buyer-requests
 Disallow: /profile
 Disallow: /dashboard
 Disallow: /agent-dashboard
