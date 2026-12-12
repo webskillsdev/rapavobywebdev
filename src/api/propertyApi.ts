@@ -877,6 +877,7 @@ toggleSavedProperty: builder.mutation({
         ids,
         locationIds,
         bedroomsExact,
+        ownerId,
         sort,
       }) {
         try {
@@ -940,6 +941,8 @@ toggleSavedProperty: builder.mutation({
           if (ids && ids.length > 0) query = query.in("id", ids);
           // Location pages: listings in this location and all its neighbourhoods.
           if (locationIds && locationIds.length > 0) query = query.in("location_id", locationIds);
+                    // Agent profile pages: only this agent's listings.
+          if (ownerId) query = query.eq("owner_id", ownerId);
           if (amenities && amenities.length > 0) {
             query = query.overlaps("amenities", amenities);
           }

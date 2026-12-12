@@ -1,10 +1,11 @@
 import { useState, type MouseEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store";
 import SignInPrompt from "./SignInPrompt";
 import { toWhatsAppNumber, whatsappLink } from "../utils/contact";
 import { buildShareSlug } from "../utils/slug";
+import { agentPath } from "../utils/agentProfile";
 
 // The agent strip at the bottom of a property card: photo, name, "Verified Agent",
 // and Call / WhatsApp buttons.
@@ -104,7 +105,15 @@ export default function AgentContactStrip({
 
   const nameBlock = (
     <div className="min-w-0">
-      <p className={`${layout === "inline" ? "text-sm" : "text-xs"} font-semibold text-gray-900 truncate`}>{agent.name}</p>
+      <p className={`${layout === "inline" ? "text-sm" : "text-xs"} font-semibold text-gray-900 truncate`}>
+        {agent.ownerId ? (
+          <Link to={agentPath(agent.name, agent.ownerId)} className="hover:text-green-700 hover:underline">
+            {agent.name}
+          </Link>
+        ) : (
+          agent.name
+        )}
+      </p>
       {agent.verified && (
         <p className="flex items-center gap-1 text-[11px] text-gray-500">
           Verified Agent

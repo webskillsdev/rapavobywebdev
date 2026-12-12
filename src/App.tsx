@@ -24,6 +24,7 @@ import EditListingPage from "./pages/EditListingPage";
 import FeedPage from "./pages/FeedPage";
 import SavedPropertiesPage from "./pages/SavedPropertiesPage";
 import CardPreviewPage from "./pages/CardPreviewPage";
+import AgentProfilePage from "./pages/AgentProfilePage";
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
           <Route path="/locations/:slug/:combo" element={<LocationPage />} />
           <Route path="/property/:slug" element={<PropertyDetailsPage />} />
           <Route path="/share/:slug" element={<PublicPropertyPage />} />
+          <Route path="/agent/:slug" element={<AgentProfilePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/signup" element={<SignUpPage />} />

@@ -20,6 +20,10 @@
   # price so WhatsApp/Facebook previews show the property, not the logo
   RewriteRule ^(share|property)/[^/]+/?$ /share.php [L]
 
+  # Agent profiles -> agent.php, which puts the agent's name, photo, details and
+  # listings into the page for Google and WhatsApp previews
+  RewriteRule ^agent/[^/]+/?$ /agent.php [L]
+
   # Serve real files and real folders (about/, contact/ ...) as they are
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

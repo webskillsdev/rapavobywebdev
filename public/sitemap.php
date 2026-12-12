@@ -7,6 +7,7 @@
 //      plus each of its combination pages with 3+ listings
 //      (e.g. /locations/lekki-lagos/duplexes-for-sale; rules match src/utils/locationCombos.ts)
 //   3. every published (active) property, using the same address as its canonical tag
+//   4. every agent profile with at least one active listing (/agent/<name>-<id>)
 // If the database can't be reached, the fixed pages are still listed.
 //
 // Uses the same settings file as share.php: rapavo-config.php, one folder ABOVE
@@ -70,6 +71,25 @@ foreach ($properties as $p) {
     echo "  </url>\n";
 }
 
+// Agent profiles: agents with at least one active listing.
+// Last changed = the date of their newest listing (listings come newest first).
+$agentLatest = [];
+foreach ($properties as $p) {
+    if (!empty($p['owner_id']) && !isset($agentLatest[$p['owner_id']])) {
+        $agentLatest[$p['owner_id']] = $p['created_at'] ?? null;
+    }
+}
+foreach (rapavo_agent_names(array_keys($agentLatest)) as $agentId => $agentName) {
+    echo "  <url>\n";
+    echo '    <loc>' . htmlspecialchars(RAPAVO_SITE . '/agent/' . rapavo_slug($agentName, $agentId), ENT_XML1, 'UTF-8') . "</loc>\n";
+    if (!empty($agentLatest[$agentId]) && ($time = strtotime($agentLatest[$agentId]))) {
+        echo '    <lastmod>' . gmdate('Y-m-d', $time) . "</lastmod>\n";
+    }
+    echo "    <changefreq>weekly</changefreq>\n";
+    echo "    <priority>0.7</priority>\n";
+    echo "  </url>\n";
+}
+
 echo "</urlset>\n";
 
 // ---------------------------------------------------------------------------
@@ -114,7 +134,7 @@ function rapavo_active_properties()
     $key = $config['supabase_publishable_key'];
     $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json'];
     $base = rtrim($config['supabase_url'], '/') . '/rest/v1/properties'
-        . '?select=id,title,created_at,location_id,listing_type,property_type,bedrooms&status=eq.active&order=created_at.desc';
+        . '?select=id,title,created_at,location_id,listing_type,property_type,bedrooms,owner_id&status=eq.active&order=created_at.desc';
 
     $all = [];
     $pageSize = 1000;
@@ -125,6 +145,28 @@ function rapavo_active_properties()
         if (count($rows) < $pageSize) break;
     }
     return $all;
+}
+
+// Agent names for profile addresses, 100 agents per request. Returns [id => full_name].
+function rapavo_agent_names(array $ids)
+{
+    $config = rapavo_config();
+    if (!$config || !$ids) return [];
+    $key = $config['supabase_publishable_key'];
+    $headers = ['apikey: ' . $key, 'Authorization: Bearer ' . $key, 'Accept: application/json'];
+    $names = [];
+    foreach (array_chunk($ids, 100) as $chunk) {
+        $safe = array_filter($chunk, fn($id) => preg_match('/^[0-9a-f-]{36}$/i', (string) $id));
+        if (!$safe) continue;
+        $rows = rapavo_get_json(
+            rtrim($config['supabase_url'], '/') . '/rest/v1/profiles?select=id,full_name&id=in.(' . implode(',', $safe) . ')',
+            $headers
+        );
+        foreach (is_array($rows) ? $rows : [] as $r) {
+            if (!empty($r['id'])) $names[$r['id']] = (string) ($r['full_name'] ?? '');
+        }
+    }
+    return $names;
 }
 
 // GET by default; pass $postBody to POST (used for database functions).

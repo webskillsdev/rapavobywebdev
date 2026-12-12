@@ -19,6 +19,7 @@ interface PropertyCardProps {
   linkTo?: string;
   // The full listing, when available: used by Save and Share (saved state, share links, card image).
   property?: any;
+  hideAgent?: boolean; // e.g. on the agent's own profile page
 }
 
 function formatPrice(price: number): string {
@@ -37,6 +38,7 @@ export default function PropertyCard({
   listing_type,
   linkTo,
   property,
+  hideAgent = false,
 }: PropertyCardProps) {
   const navigate = useNavigate();
   const { save, savePrompt } = useSaveProperty();
@@ -125,7 +127,7 @@ export default function PropertyCard({
             </p>
           )}
 
-          {property && <AgentContactStrip property={property} />}
+          {property && !hideAgent && <AgentContactStrip property={property} />}
         </div>
       </div>
     </>
