@@ -14,6 +14,8 @@ import DashboardShell from "../components/Layout/DashboardShell";
 import feedHero from "../assets/feed-hero.jpg";
 import Sidebar from "../components/Layout/Sidebar";
 import AgentSidebar from "../components/Layout/AgentSidebar";
+import AgentAvatar from "../components/agent/AgentAvatar";
+import { agentPath } from "../utils/agentProfile";
 const TABS = [
   { label: "For You", filter: {} },
   { label: "For Sale", filter: { listingType: "sale" } },
@@ -21,6 +23,39 @@ const TABS = [
   { label: "Land", filter: { propertyType: "land" } },
   { label: "Commercial", filter: { propertyType: "commercial" } },
 ];
+
+// Top of a feed post. For agents' listings: tapping the photo opens the photo viewer,
+// tapping the name opens their profile. Other posts (e.g. buyer requests) are not clickable.
+function FeedPostHeader({ item, when }: { item: any; when: string }) {
+  const name: string = item.agent_name ?? item.user_name ?? "Agent";
+  const photo: string | null = item.user_photo ?? item.agent_photo ?? null;
+  const agentId: string | null = item.item_type === "property" ? item.profile_id ?? null : null;
+
+  return (
+    <div className="flex items-center gap-3 p-4">
+      {agentId ? (
+        <AgentAvatar name={name} photo={photo} agentId={agentId} sizeClass="h-10 w-10 text-sm" />
+      ) : (
+        <span className="h-10 w-10 rounded-full bg-green-100 text-green-700 flex items-center justify-center font-semibold flex-shrink-0">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      )}
+      <div className="min-w-0">
+        {agentId ? (
+          <Link to={agentPath(name, agentId)} className="block text-sm font-semibold text-gray-900 hover:text-green-700 hover:underline truncate">
+            {name}
+          </Link>
+        ) : (
+          <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
+        )}
+        <p className="text-xs text-gray-500">
+          {when}
+          {item.location ? ` · ${item.location}` : ""}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 function timeAgo(dateString?: string): string {
   if (!dateString) return "";
@@ -108,15 +143,7 @@ export default function FeedPage() {
           <div className="space-y-4">
             {items.map((item: any) => (
               <div key={item.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
-                <div className="flex items-center gap-3 p-4">
-                  <span className="h-10 w-10 rounded-full bg-green-100 text-green-700 flex items-center justify-center font-semibold flex-shrink-0">
-                    {(item.agent_name ?? item.user_name ?? "?").charAt(0).toUpperCase()}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-900">{item.agent_name ?? item.user_name ?? "Agent"}</p>
-                    <p className="text-xs text-gray-500">{timeAgo(item.created_at)} · {item.location}</p>
-                  </div>
-                </div>
+                <FeedPostHeader item={item} when={timeAgo(item.created_at)} />
 
                 <Link to={`/property/${item.id}`} className="block relative aspect-[16/10] bg-gray-100">
               <SafeImage src={item.primary_media} alt={item.title} className="h-full w-full object-cover" />

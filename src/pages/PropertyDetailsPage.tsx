@@ -13,6 +13,7 @@ import { toWhatsAppNumber, whatsappLink } from "../utils/contact";
 import { positiveNumber } from "../utils/propertyFacts";
 import PropertyLocationLinks from "../components/PropertyLocationLinks";
 import { agentPath } from "../utils/agentProfile";
+import AgentAvatar from "../components/agent/AgentAvatar";
 const AMENITY_ICONS: Record<string, ReactNode> = {
   "Swimming Pool": <path d="M2 12h20M2 17h20M7 7a3 3 0 0 1 3-3c1.5 0 2 1 3 1s1.5-1 3-1a3 3 0 0 1 3 3" />,
   "Fitted Kitchen": <><path d="M4 3h16v18H4z" /><path d="M4 10h16M9 3v7" /></>,
@@ -421,7 +422,9 @@ function AgentCard({ property }: { property: any }) {
   return (
     <div className="mt-6 bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
       <div className="flex items-center gap-3">
-        {profile.avatar_url ? (
+        {property.owner_id && name ? (
+          <AgentAvatar name={name} photo={profile.avatar_url ?? null} agentId={property.owner_id} sizeClass="h-14 w-14 text-lg" />
+        ) : profile.avatar_url ? (
           <img src={profile.avatar_url} alt={name} className="h-14 w-14 rounded-full object-cover flex-shrink-0" />
         ) : (
           <span className="h-14 w-14 rounded-full bg-green-100 text-green-700 flex items-center justify-center text-lg font-semibold flex-shrink-0">

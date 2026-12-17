@@ -6,6 +6,7 @@ import SignInPrompt from "./SignInPrompt";
 import { toWhatsAppNumber, whatsappLink } from "../utils/contact";
 import { buildShareSlug } from "../utils/slug";
 import { agentPath } from "../utils/agentProfile";
+import AgentAvatar from "./agent/AgentAvatar";
 
 // The agent strip at the bottom of a property card: photo, name, "Verified Agent",
 // and Call / WhatsApp buttons.
@@ -88,7 +89,14 @@ export default function AgentContactStrip({
     }
   }
 
-  const avatar = agent.photo ? (
+  const avatar = agent.ownerId ? (
+    <AgentAvatar
+      name={agent.name}
+      photo={agent.photo}
+      agentId={agent.ownerId}
+      sizeClass={layout === "inline" ? "h-10 w-10 text-sm" : "h-7 w-7 text-[11px]"}
+    />
+  ) : agent.photo ? (
     <img
       src={agent.photo}
       alt=""

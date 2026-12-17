@@ -10,6 +10,7 @@ import SignInPrompt from "../components/SignInPrompt";
 import { buildShareSlug, extractIdFromSlug, slugify } from "../utils/slug";
 import { downloadVCard } from "../utils/vcard";
 import AgentShareMenu from "../components/agent/AgentShareMenu";
+import AgentAvatar from "../components/agent/AgentAvatar";
 import { toWhatsAppNumber, whatsappLink } from "../utils/contact";
 import { agentPath, isVerifiedAgent, SPECIALISATION_LABELS } from "../utils/agentProfile";
 import { plural, titleCase } from "../utils/locationCombos";
@@ -303,17 +304,15 @@ export default function AgentProfilePage() {
           <div className="absolute inset-0 bg-gradient-to-r from-green-950/90 via-green-950/70 to-green-950/30" />
         </div>
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 sm:py-12 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
-          {profile.avatar_url ? (
-            <img
-              src={profile.avatar_url}
-              alt={name}
-              className="-mt-14 sm:mt-0 h-28 w-28 sm:h-44 sm:w-44 rounded-2xl object-cover border-4 border-white shadow-md bg-green-50 shrink-0"
-            />
-          ) : (
-            <span className="-mt-14 sm:mt-0 h-28 w-28 sm:h-44 sm:w-44 rounded-2xl border-4 border-white shadow-md bg-green-100 text-green-700 flex items-center justify-center text-4xl font-semibold shrink-0">
-              {name.charAt(0).toUpperCase()}
-            </span>
-          )}
+          {/* Tapping the photo opens the full-screen photo viewer */}
+          <AgentAvatar
+            name={name}
+            photo={profile.avatar_url}
+            agentId={profile.id}
+            rounded="rounded-2xl"
+            sizeClass="h-28 w-28 sm:h-44 sm:w-44 text-4xl"
+            className="-mt-14 sm:mt-0 border-4 border-white shadow-md bg-white"
+          />
 
           <div className="min-w-0">
             {verified && (
