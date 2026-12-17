@@ -8,6 +8,7 @@ import DashboardShell from "../components/Layout/DashboardShell";
 import PageHeader from "../components/Layout/PageHeader";
 import Sidebar from "../components/Layout/Sidebar";
 import AgentSidebar from "../components/Layout/AgentSidebar";
+import { isVerifiedAgent } from "../utils/agentProfile";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -271,14 +272,14 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {isAgent && (
+            {isAgent && !isVerifiedAgent(profileData) && (
               <Link
-                to="/verification"
+                to="/become-agent"
                 className="block bg-green-50 border border-green-200 rounded-xl p-5 hover:bg-green-100"
               >
-                <p className="font-semibold text-gray-900">Identity & Business Verification</p>
+                <p className="font-semibold text-gray-900">Become a Verified Agent</p>
                 <p className="text-xs text-gray-600 mt-2">
-                  Upload your ID and business document to earn the Verified Agent badge →
+                  Complete your agent details to earn the Verified Agent badge →
                 </p>
               </Link>
             )}

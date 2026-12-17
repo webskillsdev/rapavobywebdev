@@ -15,6 +15,7 @@ import AgentListingsSection from "../components/AgentDashboard/AgentListingsSect
 import AgentBuyerRequests from "../components/AgentDashboard/AgentBuyerRequests";
 import AgentQuickActions from "../components/AgentDashboard/AgentQuickActions";
 import AgentVerifiedCard from "../components/AgentDashboard/AgentVerifiedCard";
+import { isVerifiedAgent } from "../utils/agentProfile";
 
 function SoonCard({ title }: { title: string }) {
   return (
@@ -107,7 +108,7 @@ export default function AgentDashboardPage() {
               />
             </div>
             <AgentQuickActions />
-            <AgentVerifiedCard isVerified={!!profileData?.is_verified} />
+            <AgentVerifiedCard isVerified={isVerifiedAgent(profileData)} />
           </div>
         </div>
       </div>

@@ -18,8 +18,7 @@ export type AgentPublicProfile = {
   company_location: string | null;
   current_mode: string | null;
   is_verified: boolean | null;
-  id_verified: boolean | null;
-  document_verified: boolean | null;
+  agent_profile_completed: boolean | null;
   created_at: string | null;
 };
 
@@ -30,11 +29,9 @@ export type AgentPageData = {
   propertyTypes: { type: string; count: number }[]; // duplex, land ..., most first
 };
 
-// id_verified and document_verified are not in the profiles table yet (Azubuike to add).
-// Add them back here once they exist.
 const PUBLIC_FIELDS =
   "id,full_name,avatar_url,about_me,phone_number,whatsapp_number,location,areas_operate," +
-  "company_name,company_location,current_mode,is_verified,created_at";
+  "company_name,company_location,current_mode,is_verified,agent_profile_completed,created_at";
 
 function countBy(rows: any[], key: string) {
   const counts = new Map<string, number>();

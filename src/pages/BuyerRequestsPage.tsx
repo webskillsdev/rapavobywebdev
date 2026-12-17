@@ -13,11 +13,12 @@ import Sidebar from "../components/Layout/Sidebar";
 import BuyerRequestCard from "../components/BuyerRequests/BuyerRequestCard";
 import SendMatchingProperty from "../components/BuyerRequests/SendMatchingProperty";
 import { withNext } from "../utils/redirect";
+import { isVerifiedAgent } from "../utils/agentProfile";
 
 // Buyer Requests (/buyer-requests): what buyers are looking for, for agents.
 //   "Matches for you" - requests that match one of the agent's own listings (existing matching engine)
 //   "All requests"    - every open request, newest first, with search and pages
-// Contact buttons only for verified agents (for now: is_verified; later the three checks).
+// Contact buttons only for verified agents (see isVerifiedAgent).
 
 export default function BuyerRequestsPage() {
   usePageMeta("Buyer Requests", "Property requests from buyers on RAPAVO.");
@@ -30,7 +31,7 @@ export default function BuyerRequestsPage() {
   const search = params.get("q") ?? "";
 
   const { data: profile } = useGetUserProfileQuery(user?.uid ?? "", { skip: !user?.uid });
-  const verified = !!(profile as any)?.is_verified; // later: is_verified + id_verified + document_verified
+  const verified = isVerifiedAgent(profile);
   const agentName = ((profile as any)?.full_name as string | undefined)?.trim() || "an agent";
 
   const matches = useGetMatchingBuyerRequestsQuery(undefined, { skip: !isAuthenticated || !isAgent });
@@ -122,7 +123,7 @@ export default function BuyerRequestsPage() {
             <p className="text-sm text-amber-900">
               <strong className="font-semibold">You can browse requests, but only verified agents can contact buyers.</strong>
             </p>
-            <Link to="/verification" className="rounded-lg bg-white border border-amber-300 px-4 h-9 flex items-center text-sm font-semibold text-amber-900 hover:bg-amber-100">
+            <Link to="/become-agent" className="rounded-lg bg-white border border-amber-300 px-4 h-9 flex items-center text-sm font-semibold text-amber-900 hover:bg-amber-100">
               Get verified
             </Link>
           </div>

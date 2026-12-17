@@ -21,16 +21,16 @@ export default function AgentVerifiedCard({ isVerified }: { isVerified: boolean 
             {isVerified ? "Verified Agent" : "Not Verified Yet"}
           </p>
           <p className="text-xs text-gray-500">
-            {isVerified ? "Your profile is complete and verified." : "Complete verification to build buyer trust."}
+            {isVerified ? "Your profile is complete and verified." : "Complete your agent details to get verified."}
           </p>
         </div>
       </div>
       {!isVerified && (
         <Link
-          to="/profile"
+          to="/become-agent"
           className="mt-3 block text-center text-sm font-medium text-green-700 border border-green-200 rounded-md py-2 hover:bg-green-50"
         >
-          Start Verification
+          Get Verified
         </Link>
       )}
     </div>

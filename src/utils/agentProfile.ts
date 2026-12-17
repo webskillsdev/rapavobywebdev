@@ -8,10 +8,11 @@ export function agentPath(name: string | null | undefined, id: string): string {
   return `/agent/${namePart ? `${namePart}-` : ""}${id}`;
 }
 
-// "Verified Rapavo Agent" only when all three checks are true:
-// is_verified, id_verified (ID approved) and document_verified (business document approved).
+// "Verified Rapavo Agent": one criterion - the agent completed the "Become a Verified Agent"
+// form (agent_profile_completed). is_verified also counts: Azubuike is asked to set it
+// automatically when the form is completed, so every page (cards included) agrees.
 export function isVerifiedAgent(profile: any): boolean {
-  return !!(profile?.is_verified && profile?.id_verified && profile?.document_verified);
+  return !!(profile?.is_verified || profile?.agent_profile_completed);
 }
 
 // Listing types as the database stores them -> what the profile shows.

@@ -157,7 +157,7 @@ export default function BuyerRequestCard({ request, verified, agentName, match, 
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-amber-50 border border-amber-200 px-3.5 py-3">
             <p className="text-sm text-amber-900">Only verified agents can contact buyers.</p>
-            <Link to="/verification" className="rounded-lg bg-white border border-amber-300 px-3.5 h-9 flex items-center text-sm font-semibold text-amber-900 hover:bg-amber-100">
+            <Link to="/become-agent" className="rounded-lg bg-white border border-amber-300 px-3.5 h-9 flex items-center text-sm font-semibold text-amber-900 hover:bg-amber-100">
               Get verified
             </Link>
           </div>
