@@ -16,6 +16,7 @@ import Sidebar from "../components/Layout/Sidebar";
 import AgentSidebar from "../components/Layout/AgentSidebar";
 import AgentAvatar from "../components/agent/AgentAvatar";
 import { agentPath } from "../utils/agentProfile";
+import { FeedRequestsBox, FeedRequestsSideCard, FeedRequestsFab } from "../components/feed/FeedRequestsShortcut";
 const TABS = [
   { label: "For You", filter: {} },
   { label: "For Sale", filter: { listingType: "sale" } },
@@ -117,6 +118,9 @@ export default function FeedPage() {
         {sharing && <SharePropertySheet property={sharing} onClose={() => setSharing(null)} />}
 
         <div className="max-w-2xl flex-1 min-w-0">
+          {/* Post a Request (buyers) / Buyer Requests (agents) */}
+          <FeedRequestsBox />
+
           <div className="flex gap-2 overflow-x-auto pb-2 mb-6">
             {TABS.map((tab, i) => (
               <button
@@ -218,6 +222,7 @@ export default function FeedPage() {
         </div>
 
         <div className="w-72 flex-shrink-0 space-y-4 hidden lg:block">
+          <FeedRequestsSideCard />
           {matches.length > 0 && (
             <div className="bg-white rounded-xl shadow-sm p-4">
               <p className="text-sm font-semibold text-gray-900 mb-3">Property Matches</p>
@@ -278,6 +283,9 @@ export default function FeedPage() {
           </Link>
         </div>
       </div>
+
+      {/* Phones: round button in the bottom corner */}
+      <FeedRequestsFab />
     </div>
   );
 
