@@ -14,6 +14,7 @@ import SafeImage from "../components/SafeImage";
 import BrowseByTypeSection from "../components/Explore/BrowseByTypeSection";
 import AgentContactStrip from "../components/AgentContactStrip";
 import { ExploreSkeletonGrid, ExploreErrorState, ExploreEmptyState } from "../components/Explore/ExploreStates";
+import GetTheAppSection from "../components/GetTheAppSection";
 
 function ArrowBadge() {
   return (
@@ -499,6 +500,9 @@ export default function ListingPage() {
           </button>
         </div>
       </div>
+
+      {/* Download the RAPAVO app - just above the footer */}
+      <GetTheAppSection />
     </div>
   );
 }

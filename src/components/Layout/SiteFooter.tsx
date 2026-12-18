@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useGetSeoLocationsQuery } from "../../api/locationApi";
+import AppStoreBadges from "../AppStoreBadges";
 
 // Public-site footer: Quick Links, Legal, Contact and social links.
 // The About / How It Works / Contact / Privacy pages are plain HTML files in
@@ -65,6 +66,10 @@ export default function SiteFooter() {
                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
               </svg>
             </SocialLink>
+          </div>
+          <div className="pt-2">
+            <h4 className="text-white font-bold tracking-wider uppercase text-xs mb-3">Get the app</h4>
+            <AppStoreBadges size="sm" />
           </div>
         </div>
 

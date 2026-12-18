@@ -4,6 +4,7 @@ import type { RootState, AppDispatch } from "../../store";
 import { useLogoutMutation } from "../../api/authApi";
 import { clearUser } from "../../store/authSlice";
 import rapavoIcon from "../../assets/rapavo-icon.png";
+import DownloadAppButton from "../DownloadAppButton";
 
 function Header() {
   const navigate = useNavigate();
@@ -49,6 +50,12 @@ function Header() {
         )}
       </nav>
 
+      <div className="flex items-center gap-3">
+      {/* Store badges in a small menu (laptops) */}
+      <div className="hidden md:block">
+        <DownloadAppButton />
+      </div>
+
       {isAuthenticated && user ? (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -79,6 +86,7 @@ function Header() {
           Log In / Sign Up
         </Link>
       )}
+      </div>
     </header>
   );
 }

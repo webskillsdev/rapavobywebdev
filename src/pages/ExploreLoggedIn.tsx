@@ -14,6 +14,7 @@ import Sidebar from "../components/Layout/Sidebar";
 import AgentSidebar from "../components/Layout/AgentSidebar";
 import promoImage from "../assets/list-property-promo.jpg";
 import AgentContactStrip from "../components/AgentContactStrip";
+import GetTheAppSection from "../components/GetTheAppSection";
 
 const TABS = [
   { label: "Buy", filterKey: "listingType" as const, value: "sale" },
@@ -600,6 +601,11 @@ const image = loc.cover;
               </Link>
             </div>
           </div>
+        </div>
+
+        {/* Download the RAPAVO app - just above the footer */}
+        <div className="mt-10">
+          <GetTheAppSection />
         </div>
       </div>
     </DashboardShell>
